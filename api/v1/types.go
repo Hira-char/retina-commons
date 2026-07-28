@@ -1,3 +1,5 @@
+// DEPRECATED: frozen for research-branch compatibility (Ufuk).
+// Do not add features here - new work goes in api/v2.
 // Copyright (c) 2025 Sorbonne Université
 // SPDX-License-Identifier: MIT
 //

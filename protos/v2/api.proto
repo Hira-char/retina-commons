@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package api;
+
+option go_package = "retina-commons/api/v2;api";
+
+// -- Enums
+enum IPVersion {
+    IP_VERSION_UNSPECIFIED = 0;
+    IPV4 = 4;
+    IPV6 = 6;
+}
+
+enum Protocol {
+    PROTOCOL_UNSPECIFIED = 0;
+    ICMP = 1;
+    UDP = 17;
+    ICMPv6 = 58;
+}
+
+// -- Common Messages
+message Agent {
+    string agent_id = 1;
+}
+
+message Info {
+    uint32 probe_ttl = 1;
+    string reply_address = 2; // IP addresses transit as strings
+    int64 sent_timestamp_ns = 3; // High-precision timestamps in nanoseconds (UnixNano)
+    int64 received_timestamp_ns = 4;
+}
+
+// -- Next Headers (oneof Polymorphism)
+message ICMPNextHeader {
+    uint32 first_half_word = 1;
+    uint32 second_half_word = 2;
+}
+
+message UDPNextHeader {
+    uint32 source_port = 1;
+    uint32 destination_port = 2;
+}
+
+message ICMPv6NextHeader {
+    uint32 first_half_word = 1;
+    uint32 second_half_word = 2;
+}
+
+message NextHeader {
+    oneof header {
+        ICMPNextHeader icmp_next_header = 1;
+        UDPNextHeader udp_next_header = 2;
+        ICMPv6NextHeader icmpv6_next_header = 3;
+    }
+}
+
+// -- Authentication
+message AuthRequest {
+    string agent_id = 1;
+    string secret = 2;
+}
+
+message AuthResponse {
+    bool authenticated = 1;
+    string message = 2;
+}
+
+// -- Directives and Data Flow
+message ProbingDirective {
+    uint64 probing_directive_id = 1;
+    IPVersion ip_version = 2;
+    Protocol protocol = 3;
+    string agent_id = 4;
+    string destination_address = 5;
+    uint32 near_ttl = 6;
+    NextHeader next_header = 7;
+}
+
+message ForwardingInfoElement {
+    Agent agent = 1;
+    uint64 probing_directive_id = 2;
+    IPVersion ip_version = 3;
+    Protocol protocol = 4;
+    string source_address = 5;
+    string destination_address = 6;
+    optional Info near_info = 7; // Handled as optional to represent 'nil' (timeouts)
+    optional Info far_info = 8;
+    int64 production_timestamp_ns = 9;
+}
+
+// -- Polymorphic Wrapper (Stream)
+message StreamMessage {
+    oneof payload {
+        AuthRequest auth_request = 1;
+        AuthResponse auth_response = 2;
+        ProbingDirective probing_directive = 3;
+        ForwardingInfoElement forwarding_info = 4;
+    }
+}
